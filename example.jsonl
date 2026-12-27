@@ -1,0 +1,6 @@
+{"mode":"udp","samples":{"east":{"ms":19,"jitter":1},"west":{"ms":30,"jitter":2}}}
+{"mode":"tcp","samples":{"east":{"ms":135},"west":{"ms":112}}}
+{"mode":"udp","samples":{"east":{"ms":24,"loss":0.1,"jitter":8},"west":{"ms":30,"jitter":1}}}
+{"mode":"udp","samples":{"east":{"ms":29,"loss":0.12,"jitter":9},"west":{"ms":29,"jitter":1}}}
+{"mode":"tcp","samples":{"east":{"ms":120},"west":{"ms":null,"loss":1}}}
+{"mode":"udp","samples":{"east":{"ms":null,"loss":1},"west":{"ms":null,"loss":1}}}

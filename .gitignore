@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+*.log
+*.db
+*.json
+*.yaml
+*.env
+*.jsonl
+!example.jsonl
+local/
+results/
