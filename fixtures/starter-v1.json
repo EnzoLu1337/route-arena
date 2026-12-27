@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "stable-day",
+      "mode": "udp",
+      "purpose": "Keep the best voice path over a full day of three-minute windows.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a", "repeat": 481}
+      ]
+    },
+    {
+      "id": "dns-sized-blip",
+      "mode": "udp",
+      "purpose": "One unanswered probe in five cannot confirm a move twice.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": {"ms": 18, "loss": 0.2, "jitter": 1}, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a", "repeat": 10}
+      ]
+    },
+    {
+      "id": "tcp-setup-spike",
+      "mode": "tcp",
+      "purpose": "Ignore one unusually slow TLS setup once latency recovers.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 80, "b": 110, "c": 150, "d": 180}, "expect": "a", "repeat": 2},
+        {"samples": {"a": 1400, "b": 110, "c": 150, "d": 180}, "expect": "a"},
+        {"samples": {"a": 80, "b": 110, "c": 150, "d": 180}, "expect": "a", "repeat": 12}
+      ]
+    },
+    {
+      "id": "slow-cold-standby",
+      "mode": "tcp",
+      "purpose": "A slow fourth path at startup must not disturb a healthy preferred path.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 90, "b": 120, "c": 150, "d": 1800}, "expect": "a"},
+        {"samples": {"a": 90, "b": 120, "c": 150, "d": 160}, "expect": "a", "repeat": 8}
+      ]
+    },
+    {
+      "id": "jitter-only",
+      "mode": "udp",
+      "purpose": "Prefer steady delivery when a low RTT masks sustained variation.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": {"ms": 18, "loss": 0, "jitter": 26}, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": {"ms": 18, "loss": 0, "jitter": 26}, "b": 28, "c": 37, "d": 44}, "expect": "b", "repeat": 8}
+      ]
+    },
+    {
+      "id": "loss-only",
+      "mode": "udp",
+      "purpose": "Sustained partial loss moves voice to the next reliable exit.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": {"ms": 18, "loss": 0.08, "jitter": 1}, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": {"ms": 18, "loss": 0.08, "jitter": 1}, "b": 28, "c": 37, "d": 44}, "expect": "b", "repeat": 5}
+      ]
+    },
+    {
+      "id": "voice-first",
+      "mode": "udp",
+      "purpose": "A slightly longer stable path beats both a lossy exit and a jittery exit.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": {"ms": 12, "loss": 0.05, "jitter": 1}, "b": {"ms": 16, "loss": 0, "jitter": 18}, "c": {"ms": 25, "loss": 0, "jitter": 1}, "d": {"ms": 39, "loss": 0, "jitter": 1}}, "expect": "c", "repeat": 5}
+      ]
+    },
+    {
+      "id": "tcp-independent",
+      "mode": "tcp",
+      "purpose": "TCP decisions ignore the UDP variation field.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": {"ms": 18, "loss": 0, "jitter": 30}, "b": 28, "c": 37, "d": 44}, "expect": "a", "repeat": 6}
+      ]
+    },
+    {
+      "id": "common-uplink",
+      "mode": "tcp",
+      "purpose": "An equal delay spike on all four exits preserves ranking.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": 238, "b": 248, "c": 257, "d": 264}, "expect": "a", "repeat": 3},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a", "repeat": 4}
+      ]
+    },
+    {
+      "id": "tiny-gap",
+      "mode": "udp",
+      "purpose": "A two millisecond advantage cannot trigger a switch.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 14}, "expect": "a"},
+        {"samples": {"a": 14, "b": 12, "c": 37, "d": 44}, "expect": "a", "repeat": 12}
+      ]
+    },
+    {
+      "id": "relative-margin",
+      "mode": "tcp",
+      "purpose": "A ten millisecond improvement at 200 ms is below the relative margin.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 200}, "expect": "a"},
+        {"samples": {"a": 200, "b": 190, "c": 250, "d": 260}, "expect": "a", "repeat": 10}
+      ]
+    },
+    {
+      "id": "absolute-boundary",
+      "mode": "udp",
+      "purpose": "A fresh challenger exactly at the three millisecond boundary needs two votes.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 20}, "expect": "a"},
+        {"samples": {"a": 20, "b": 17, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": 20, "b": 17, "c": 37, "d": 44}, "expect": "b", "repeat": 4}
+      ]
+    },
+    {
+      "id": "relative-boundary",
+      "mode": "tcp",
+      "purpose": "A twelve percent advantage qualifies at the boundary.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 100}, "expect": "a"},
+        {"samples": {"a": 100, "b": 88, "c": 140, "d": 170}, "expect": "a"},
+        {"samples": {"a": 100, "b": 88, "c": 140, "d": 170}, "expect": "b", "repeat": 4}
+      ]
+    },
+    {
+      "id": "fail-during-vote",
+      "mode": "udp",
+      "purpose": "A dead incumbent bypasses confirmation even when a vote is pending.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": 100, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": null, "b": 28, "c": 37, "d": 44}, "expect": "b", "repeat": 3}
+      ]
+    },
+    {
+      "id": "cascade",
+      "mode": "tcp",
+      "purpose": "Fall through the full list and stop when no path remains.",
+      "max_switches": 3,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": null, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": null, "b": null, "c": 37, "d": 44}, "expect": "c"},
+        {"samples": {"a": null, "b": null, "c": null, "d": 44}, "expect": "d"},
+        {"samples": {"a": null, "b": null, "c": null, "d": null}, "expect": null, "repeat": 2},
+        {"samples": {"a": null, "b": null, "c": null, "d": 44}, "expect": "d"}
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "mode": "tcp",
+      "purpose": "A removed exit must not survive in the selector cache.",
+      "max_switches": 2,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"d": 44}, "expect": "d", "repeat": 2}
+      ]
+    },
+    {
+      "id": "blank-and-return",
+      "mode": "udp",
+      "purpose": "A monitoring gap clears stale state before a new set of candidates arrives.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {}, "expect": null, "repeat": 3},
+        {"samples": {"c": 50, "b": 30}, "expect": "b"}
+      ]
+    },
+    {
+      "id": "unstable-return",
+      "mode": "udp",
+      "purpose": "A route returning for just one window cannot displace the healthy backup.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": null, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": null, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": null, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "b"},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"}
+      ]
+    },
+    {
+      "id": "alternating-challengers",
+      "mode": "tcp",
+      "purpose": "Different challengers cannot combine votes.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"a": 80}, "expect": "a"},
+        {"samples": {"a": 80, "b": 25}, "expect": "a"},
+        {"samples": {"a": 80, "c": 15}, "expect": "a"},
+        {"samples": {"a": 80, "d": 30}, "expect": "a"},
+        {"samples": {"a": 80, "b": 10}, "expect": "a"}
+      ]
+    },
+    {
+      "id": "long-slowdown",
+      "mode": "tcp",
+      "purpose": "Switch after two bad samples and return once the smoothed cost recovers.",
+      "max_switches": 2,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": 150, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": 150, "b": 28, "c": 37, "d": 44}, "expect": "b", "repeat": 8},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": ["a", "b"], "repeat": 9},
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a", "repeat": 6}
+      ]
+    },
+    {
+      "id": "mixed-outage",
+      "mode": "udp",
+      "purpose": "Use a steady fourth path when two links fail and the third suffers heavy loss.",
+      "max_switches": 1,
+      "steps": [
+        {"samples": {"a": 18, "b": 28, "c": 37, "d": 44}, "expect": "a"},
+        {"samples": {"a": null, "b": null, "c": {"ms": 22, "loss": 0.4, "jitter": 1}, "d": 40}, "expect": "d", "repeat": 5}
+      ]
+    },
+    {
+      "id": "initial-tie",
+      "mode": "tcp",
+      "purpose": "Resolve a cold tie deterministically regardless of input order.",
+      "max_switches": 0,
+      "steps": [
+        {"samples": {"d": 40, "c": 20, "b": 20, "a": 20}, "expect": "a"},
+        {"samples": {"a": 20, "b": 20, "c": 20, "d": 40}, "expect": "a", "repeat": 3}
+      ]
+    }
+  ]
+}

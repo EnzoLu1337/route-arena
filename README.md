@@ -22,6 +22,50 @@ returns `null` because both paths failed.
 
 ## Check a policy change offline
 
+Run `python3 cases.py` for the [starter suite](fixtures/starter-v1.json).
+It checks 22 hand-authored scenarios, covering 657 decision windows. For one
+case use `python3 cases.py --case tcp-setup-spike`. The process exits nonzero
+on a mismatch, an impossible expectation or an exceeded switch budget.
+
+Each case starts with a fresh selector. A step is a complete snapshot.
+Numbers are milliseconds, `null` means a failed path, and objects accept
+the measurement fields described below. An omitted route was withdrawn.
+The decision follows the observation and applies to the **next** window.
+
+```json
+{
+  "version": 1,
+  "cases": [{
+    "id": "short-outage",
+    "mode": "udp",
+    "purpose": "Fail over immediately and ignore an unstable recovery.",
+    "max_switches": 1,
+    "steps": [
+      {"samples": {"a": 20, "b": 35}, "expect": "a", "repeat": 3},
+      {"samples": {"a": null, "b": 35}, "expect": "b"},
+      {"samples": {"a": 20, "b": 35}, "expect": "b"}
+    ]
+  }]
+}
+```
+
+### Turn an incident into a regression test
+
+1. Copy the relevant fixed-path samples and nearby context into a new suite
+   **outside the repository**. Include warmup history. A short excerpt may
+   start with different moving averages than the original session.
+2. Replace names with aliases and discard identifiers, secrets and timestamps.
+   Never use the previous algorithm's decisions as the expected answer.
+3. Give each case an ID, a purpose and a mode. Set `expect` to the required
+   path, a list of acceptable alternatives or `null` for total failure.
+   A repeated step checks every repetition. Omit `expect` for context-only
+   windows. At least one expectation is required per case.
+4. Optionally set `max_switches` to limit changes between nonempty selections,
+   including across gaps. Run `python3 cases.py /path/to/private-suite.json`.
+   Only add synthetic reproductions to the public fixtures after review.
+
+### Compare policies
+
 Run `python3 -m unittest` for the pass/fail scenarios, then
 `python3 simulate.py` for a synthetic day. No proxy core, credentials, network
 access or wall-clock sleeps are required. The tests cover transient spikes,

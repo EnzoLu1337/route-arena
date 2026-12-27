@@ -14,5 +14,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest -v
+      - run: python cases.py
       - run: python simulate.py --days 10 --seed 42
       - run: python simulate.py --trace example.jsonl
