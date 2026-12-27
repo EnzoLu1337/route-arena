@@ -48,6 +48,7 @@ class Balancer:
         if any(not isinstance(k, str) or not k.strip() for k in measurements):
             raise ValueError("route IDs must be nonempty strings")
         costs = {}
+        latest = {}
         for name, sample in measurements.items():
             if sample.ms is None:
                 continue
@@ -57,6 +58,7 @@ class Balancer:
                 instant = sample.ms + 1000 * sample.loss
             if not isfinite(instant):
                 raise ValueError("cost overflow")
+            latest[name] = instant
             prev = self._costs.get(name, instant)
             costs[name] = 0.6 * prev + 0.4 * instant
         self._costs = costs
@@ -70,8 +72,10 @@ class Balancer:
             self.route = winner
             reason = "initial" if old is None else "failover"
         elif winner != old:
-            margin = max(3.0, costs[old] * 0.12)
-            if costs[old] - costs[winner] >= margin:
+            # A single spike can linger in the moving average for several windows.
+            # Require fresh evidence from the same challenger on every vote.
+            if all(values[old] - values[winner] >= max(3.0, values[old] * 0.12)
+                   for values in (costs, latest)):
                 self._wins = self._wins + 1 if self._pending == winner else 1
                 self._pending = winner
                 reason = "confirm"

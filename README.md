@@ -20,6 +20,61 @@ The example starts UDP on `east`. Two bad windows move it to `west`.
 An independent TCP failure triggers immediate failover. The last UDP window
 returns `null` because both paths failed.
 
+## Check a policy change offline
+
+Run `python3 -m unittest` for the pass/fail scenarios, then
+`python3 simulate.py` for a synthetic day. No proxy core, credentials, network
+access or wall-clock sleeps are required. The tests cover transient spikes,
+repeated degradation, loss, alternating challengers, common delay, complete
+outages, missing paths and recovery. CI runs them on pushes and pull requests.
+
+To compare two revisions, keep the simulator, Python version, seed and episode
+count the same. Run the first command before editing the policy and the second
+afterwards. The report file must be new.
+
+```sh
+python3 simulate.py --days 10 --seed 42 --save baseline.json
+python3 simulate.py --days 10 --seed 42 --compare baseline.json
+```
+
+`delta` is current minus baseline. A negative switch count means fewer route
+changes. A higher miss count means more windows without a usable selection
+when an alternative was up. Check both. The simulator refuses to compare
+different input fingerprints.
+
+Each day starts with empty state and one warmup, followed by 480 scored
+three-minute windows per protocol. The four paths experience a shared delay,
+individual slowdowns, an outage, a withdrawal, sustained UDP impairment,
+a global outage and recovery. Days repeat the event schedule with different
+random noise. Only noisy observations reach the policy. Scoring uses the
+previous decision and the hidden path state for the next window. This models
+route choice, not throughput, actual calls or another proxy implementation.
+
+### Replay measurements
+
+```sh
+python3 simulate.py --trace example.jsonl
+```
+
+Replace the example with local snapshots of **all candidate paths** in the
+JSON Lines format below. Keep names anonymous and recordings out of Git.
+The first sample for each protocol initializes the selector. Without independent
+ground truth, the evaluator uses each later observation as a proxy for actual
+quality. Frozen input cannot capture the effects of moving traffic between
+paths. Validate promising changes on a separate live trial.
+
+| Metric | Interpretation |
+| --- | --- |
+| `windows` | Scored intervals, excluding warmup |
+| `switches` | Changes between nonempty routes used within each episode |
+| `unavailable` | No path could serve the interval |
+| `missed` | At least one path was usable, but the prior selection was missing or down |
+| `median_ms`, `p95_ms` | Nearest-rank delays of usable selections |
+| `p95_variation_ms`, `mean_loss_pct` | Variation and mean per-window loss on usable selections |
+
+Unavailable and missed windows are excluded from latency and loss statistics.
+Read their counts alongside percentiles.
+
 ## Use it in a measurement loop
 
 ```python
@@ -71,11 +126,13 @@ Exclude the initial window from comparisons.
 3. Switch immediately if the current path disappears or loses every sample.
    If no candidate remains, return `unavailable`.
 4. A healthy path keeps its place unless the same challenger saves at least
-   3 ms and 12% of the current smoothed cost for two consecutive windows.
+   3 ms and 12% on both fresh and smoothed costs for two consecutive windows.
+   This prevents a single outlier from supplying two votes after smoothing.
    Reasons are `initial`, `hold`, `confirm`, `improved`, `failover` and
    `unavailable`.
 
-At a three-minute cadence two confirming windows can take up to six minutes.
+At a three-minute cadence, two fresh confirmations can take six minutes.
+Smoothing can further delay the first qualifying observation.
 Choose a cadence suitable for the application. Sparse probes can overstate
 loss and miss short outages. Evaluate tail latency, failed requests and
 switch count independently before using the policy for live traffic.
