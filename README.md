@@ -1,5 +1,7 @@
 # Route Arena
 
+**English** · [Русский](README.ru.md)
+
 Route Arena picks one exit for each new measurement window. It keeps independent
 TCP and UDP histories, waits for a consistent lead before switching healthy
 paths and reacts to a failed path on the first observation. It runs offline
@@ -180,3 +182,7 @@ Smoothing can further delay the first qualifying observation.
 Choose a cadence suitable for the application. Sparse probes can overstate
 loss and miss short outages. Evaluate tail latency, failed requests and
 switch count independently before using the policy for live traffic.
+
+## Contributing
+
+Read the [project rules](PROJECT_RULES.md) before making changes. Include a regression case and a counterexample for each policy change. Update both READMEs together. CI compares the examples, scans for secrets and runs the offline checks. Successful builds on main publish a source archive and checksum keyed by commit SHA.

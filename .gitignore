@@ -12,3 +12,5 @@ __pycache__/
 !example.jsonl
 local/
 results/
+
+.idea/
